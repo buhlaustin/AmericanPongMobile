@@ -1,33 +1,38 @@
+import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 
-const SPLASH_MIN_MS = 2400;
-export const splashStartTime = performance.now();
+const SPLASH_MIN_MS_WEB = 1600;
+const SPLASH_MIN_MS_NATIVE = 600;
 
-export async function revealWebSplash(): Promise<void> {
-  try {
-    await SplashScreen.hide();
-  } catch {
-    /* web dev */
-  }
-}
+export async function runSplashSequence(): Promise<void> {
+  const splash = document.getElementById('splash-screen');
+  const isNative = Capacitor.isNativePlatform();
+  const minMs = isNative ? SPLASH_MIN_MS_NATIVE : SPLASH_MIN_MS_WEB;
+  const started = performance.now();
 
-export function hideSplashScreen(): Promise<void> {
-  return new Promise((resolve) => {
-    const splash = document.getElementById('splash-screen');
-    if (!splash) {
-      resolve();
-      return;
-    }
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
 
-    const elapsed = performance.now() - splashStartTime;
-    const remaining = Math.max(0, SPLASH_MIN_MS - elapsed);
+  const wait = Math.max(0, minMs - (performance.now() - started));
 
-    window.setTimeout(() => {
-      splash.classList.add('hide');
-      window.setTimeout(() => {
-        splash.remove();
+  await new Promise<void>((resolve) => {
+    window.setTimeout(async () => {
+      try {
+        await SplashScreen.hide();
+      } catch {
+        /* web dev */
+      }
+
+      if (splash) {
+        splash.classList.add('hide');
+        window.setTimeout(() => {
+          splash.remove();
+          resolve();
+        }, isNative ? 280 : 550);
+      } else {
         resolve();
-      }, 550);
-    }, remaining);
+      }
+    }, wait);
   });
 }
