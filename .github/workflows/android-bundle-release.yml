@@ -2,25 +2,6 @@ name: Android release bundle (AAB)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
-    paths:
-      - "android/**"
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "package-lock.json"
-      - "capacitor.config.ts"
-      - "vite.config.ts"
-      - ".github/workflows/android-bundle-release.yml"
-      - "scripts/cap_sync_for_android.sh"
-      - "scripts/install_android_sdk.sh"
-      - "scripts/verify_play_aab_signing.sh"
-      - "scripts/resolve_app_version_code.sh"
 
 concurrency:
   group: android-bundle-release-${{ github.workflow }}-${{ github.ref }}

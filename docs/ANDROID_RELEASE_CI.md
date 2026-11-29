@@ -38,9 +38,7 @@ The workflow strips spaces and line breaks from the secret before decoding, but 
 
 ## Run a build
 
-1. **Automatic:** push to **`main`** that touches Android, web (`src/`), or Capacitor config runs this workflow.  
-2. **Manual:** **Actions** → **Android release bundle (AAB)** → **Run workflow**,  
-   **or** push a tag: `git tag v2.0.0 && git push origin v2.0.0`
+1. **Manual only:** **Actions** → **Android release bundle (AAB)** → **Run workflow** (branch `main`).
 
 Each run:
 
