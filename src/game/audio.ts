@@ -26,6 +26,41 @@ export class AudioManager {
     return this.enabled;
   }
 
+  /** Required on Android WebView before any tone plays (user-gesture unlock). */
+  async unlockFromUserGesture(): Promise<boolean> {
+    if (!this.enabled) return false;
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return false;
+
+    if (!this.ctx) {
+      this.ctx = new Ctx();
+    }
+
+    if (this.ctx.state === 'suspended') {
+      try {
+        await this.ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+
+    try {
+      const now = this.ctx.currentTime;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.0001;
+      gain.connect(this.ctx.destination);
+      const osc = this.ctx.createOscillator();
+      osc.frequency.value = 1;
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.02);
+    } catch {
+      /* silent priming pulse */
+    }
+
+    return this.ctx.state === 'running';
+  }
+
   play(id: SoundId): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

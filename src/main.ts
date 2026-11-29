@@ -1,20 +1,15 @@
 import { App } from '@capacitor/app';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import './styles/main.css';
 import { GameEngine } from './game/engine';
 import { Renderer } from './game/renderer';
 import { loadStats, saveStats, ACHIEVEMENTS } from './game/storage';
-import { hideSplashScreen, revealWebSplash } from './splash';
+import { runSplashSequence } from './splash';
+import { configureAndroidShell } from './platform/native-shell';
 import { MobileUI } from './ui/mobile-ui';
 import { TouchControls } from './touch-controls';
 
 async function initCapacitor(engine: GameEngine, mobileUI: MobileUI): Promise<void> {
-  try {
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#0a1628' });
-  } catch {
-    /* web dev */
-  }
+  await configureAndroidShell();
 
   try {
     App.addListener('backButton', () => {
@@ -40,9 +35,15 @@ const shell = document.getElementById('game-shell')!;
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const toast = document.getElementById('achievement-toast')!;
 
-async function bootstrap(): Promise<void> {
-  await revealWebSplash();
+function bindCanvasViewportSync(canvas: HTMLCanvasElement): void {
+  const ro = new ResizeObserver(() => {
+    /* Renderer picks up layout on the next frame. */
+  });
+  ro.observe(canvas);
+  ro.observe(canvas.parentElement ?? document.body);
+}
 
+async function bootstrap(): Promise<void> {
   const stats = await loadStats();
   const engine = new GameEngine(stats);
   const renderer = new Renderer(canvas, engine);
@@ -72,8 +73,9 @@ async function bootstrap(): Promise<void> {
     requestAnimationFrame(loop);
   }
 
+  bindCanvasViewportSync(canvas);
   await initCapacitor(engine, mobileUI);
-  await hideSplashScreen();
+  await runSplashSequence();
   requestAnimationFrame(loop);
 }
 

@@ -1,3 +1,4 @@
+import { audio } from './game/audio';
 import type { GameEngine } from './game/engine';
 
 export class TouchControls {
@@ -31,11 +32,11 @@ export class TouchControls {
   private onPointerDown(e: PointerEvent): void {
     if (this.engine.state.phase !== 'playing') return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (this.isPauseTarget(e.target) || this.isPauseArea(e.clientX, e.clientY)) {
-      this.engine.pause();
+    if (this.isPauseTarget(e.target)) {
       return;
     }
 
+    void audio.unlockFromUserGesture();
     e.preventDefault();
     e.stopPropagation();
     this.activePointer = e.pointerId;
@@ -86,15 +87,6 @@ export class TouchControls {
 
   private isPauseTarget(target: EventTarget | null): boolean {
     return target instanceof HTMLElement && Boolean(target.closest('#btn-pause'));
-  }
-
-  private isPauseArea(clientX: number, clientY: number): boolean {
-    const rect = this.shell.getBoundingClientRect();
-    const margin = 72;
-    return (
-      clientX >= rect.right - margin &&
-      clientY >= rect.bottom - margin
-    );
   }
 
   private clearPointer(): void {

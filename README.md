@@ -43,6 +43,10 @@ npm run android:release
 # Output: android/app/build/outputs/bundle/release/*.aab
 ```
 
+## Android native polish
+
+On device, the Capacitor shell uses **edge-to-edge** layout, **visual viewport** insets, **Web Audio unlock** on first tap, and consolidated splash handoff. See `src/platform/native-shell.ts`.
+
 ## Controls
 
 Touch-first — no keyboard required. Landscape by default.

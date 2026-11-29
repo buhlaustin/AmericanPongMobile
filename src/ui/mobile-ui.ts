@@ -195,6 +195,7 @@ export class MobileUI {
         btn.dataset.mode = mode;
         btn.innerHTML = `<span class="btn-label">${info.label}</span><span class="btn-desc">${info.description}</span>`;
         btn.addEventListener('click', () => {
+          void audio.unlockFromUserGesture();
           audio.play('menu');
           this.engine.showDifficultySelect(mode);
           this.sync();
@@ -211,6 +212,7 @@ export class MobileUI {
       btn.dataset.difficulty = key;
       btn.innerHTML = `<span class="btn-label">${cfg.label}</span><span class="btn-desc">${cfg.description}</span>`;
       btn.addEventListener('click', () => {
+        void audio.unlockFromUserGesture();
         audio.play('menu');
         this.engine.setDifficulty(key);
         this.sync();
@@ -220,10 +222,13 @@ export class MobileUI {
   }
 
   private bindMenuActions(): void {
-    this.shell.addEventListener('click', (e) => {
+    this.shell.addEventListener(
+      'click',
+      (e) => {
       const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
       if (!target) return;
 
+      void audio.unlockFromUserGesture();
       audio.play('menu');
       const action = target.dataset.action;
 
@@ -265,13 +270,16 @@ export class MobileUI {
 
       this.statsScreen.classList.add('hidden');
       this.sync();
-    });
+    },
+      true,
+    );
   }
 
   private bindGameControls(): void {
     const pause = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
+      void audio.unlockFromUserGesture();
       if (this.engine.state.phase === 'playing') {
         this.engine.pause();
         this.sync();

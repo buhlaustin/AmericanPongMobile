@@ -7,6 +7,7 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
     backgroundColor: '#0a1628',
+    adjustMarginsForEdgeToEdge: 'auto',
   },
   plugins: {
     SplashScreen: {
