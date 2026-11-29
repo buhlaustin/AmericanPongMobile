@@ -1,0 +1,70 @@
+name: Android release universal APK smoke
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-release-universal-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-universal-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Sync Capacitor Android (web build)
+        working-directory: ${{ github.workspace }}
+        run: bash scripts/cap_sync_for_android.sh
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        working-directory: ${{ github.workspace }}
+        run: bash scripts/install_android_sdk.sh
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve version code (Play)
+        working-directory: ${{ github.workspace }}
+        run: |
+          CODE="$(bash scripts/resolve_app_version_code.sh)"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Resolved versionCode=$CODE"
+
+      - name: Build release universal APK (sideload smoke)
+        working-directory: ${{ github.workspace }}
+        env:
+          VERSION_CODE: ${{ env.VERSION_CODE }}
+          RELEASE_SIDELOAD_OUT: ${{ github.workspace }}/android/app/build/outputs/sideload/release
+        run: bash scripts/build_release_universal_apk.sh
+
+      - name: Verify Play update versionCode bump
+        working-directory: ${{ github.workspace }}
+        run: bash scripts/verify_play_update_version_bump.sh
+
+      - name: Verify Play AAB signing integrity
+        working-directory: ${{ github.workspace }}
+        run: bash scripts/verify_play_aab_signing.sh
+
+      - name: Upload universal APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-universal-apk
+          path: android/app/build/outputs/sideload/release/universal.apk
+          if-no-files-found: error
