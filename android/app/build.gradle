@@ -1,5 +1,39 @@
 apply plugin: 'com.android.application'
 
+def readPlayBaselineVersionCode() {
+    def baselineFile = rootProject.file('play_open_test_baseline_version_code.txt')
+    if (baselineFile.isFile()) {
+        def text = baselineFile.getText('UTF-8').trim()
+        if (text.isInteger()) {
+            return text.toInteger()
+        }
+    }
+    return 0
+}
+
+def resolveVersionCode() {
+    def fromEnv = System.getenv('VERSION_CODE')?.trim()
+    if (fromEnv) {
+        def parsed = fromEnv.toInteger()
+        if (parsed) {
+            return parsed
+        }
+    }
+    def repoRoot = rootProject.rootDir.parentFile
+    def script = new File(repoRoot, 'scripts/resolve_app_version_code.sh')
+    if (script.isFile()) {
+        def proc = ['bash', script.absolutePath].execute(null, repoRoot)
+        proc.waitFor()
+        if (proc.exitValue() == 0) {
+            def text = proc.text.trim()
+            if (text.isInteger()) {
+                return text.toInteger()
+            }
+        }
+    }
+    return readPlayBaselineVersionCode() + 1
+}
+
 android {
     namespace "com.buhlaustin.americanpong"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,19 +41,40 @@ android {
         applicationId "com.buhlaustin.americanpong"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode resolveVersionCode()
+        versionName "2.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            debugSymbolLevel 'SYMBOL_TABLE'
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')?.trim()
+            if (keystorePath) {
+                def keystoreFile = file(keystorePath)
+                if (keystoreFile.exists()) {
+                    storeFile keystoreFile
+                    storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                    keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                    keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                }
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            def releaseConfig = signingConfigs.release
+            signingConfig releaseConfig.storeFile?.exists() ? releaseConfig : signingConfigs.debug
         }
     }
 }

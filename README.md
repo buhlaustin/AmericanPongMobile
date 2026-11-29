@@ -19,16 +19,29 @@ npm install
 npm run dev
 ```
 
-## Build APK
+## Build APK (local debug)
 
 ```bash
 npm install
 npm run android:build
 ```
 
-The debug APK is saved to:
+The debug APK is saved to `public/AmericanPong.apk`.
 
-`public/AmericanPong.apk`
+## Google Play (AAB)
+
+Play Store releases use a signed **Android App Bundle** built in GitHub Actions (same pattern as CBBDynasty):
+
+1. Add upload-keystore secrets to the repo (see [`docs/ANDROID_RELEASE_CI.md`](docs/ANDROID_RELEASE_CI.md)).
+2. Run **Actions → Android release bundle (AAB)** on `main`.
+3. Download **app-release-aab** from the workflow run and upload to Play Console.
+
+Local bundle (debug-signed without secrets):
+
+```bash
+npm run android:release
+# Output: android/app/build/outputs/bundle/release/*.aab
+```
 
 ## Controls
 
